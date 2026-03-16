@@ -4,8 +4,6 @@
 local Tool = script.Parent
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
-
 local Config = require(ReplicatedStorage.Modules.SwordConfig)
 
 -- RemoteEvents created at runtime so both sides share the same objects
@@ -61,11 +59,16 @@ local function applyDamage(attacker, victimChar, damage)
 	if prevHealth > 0 and humanoid.Health <= 0 then
 		local victimPlayer = Players:GetPlayerFromCharacter(victimChar)
 		KillEvent:FireAllClients(attacker.Name, victimPlayer and victimPlayer.Name or victimChar.Name)
+
+		-- Signal GameManager with player objects to avoid reverse lookup
+		local killSignal = ReplicatedStorage:FindFirstChild("KillSignal")
+		if killSignal then
+			killSignal:Fire(attacker, victimPlayer)
+		end
 	end
 end
 
 local function getHitCharacters(attacker, origin, radius)
-	local attackerChar = getCharacter(attacker)
 	local results = {}
 	for _, player in ipairs(Players:GetPlayers()) do
 		if player ~= attacker and player.Character then

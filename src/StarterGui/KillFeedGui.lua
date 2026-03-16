@@ -68,9 +68,9 @@ local function addKillEntry(killerName, victimName)
 		if label and label.Parent then
 			TweenService:Create(label, TweenInfo.new(0.5), { BackgroundTransparency = 1, TextTransparency = 1 }):Play()
 			task.delay(0.6, function()
-				if label and label.Parent then label:Destroy() end
 				local idx = table.find(feedEntries, label)
 				if idx then table.remove(feedEntries, idx) end
+				if label and label.Parent then label:Destroy() end
 			end)
 		end
 	end)

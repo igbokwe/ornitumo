@@ -4,7 +4,6 @@
 local Tool = script.Parent
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
-local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -31,7 +30,7 @@ local equipped = false
 -- ── Animations ──────────────────────────────────────────────────────────────
 local slashAnim, lungeAnim
 
-local function loadAnim(id, name, priority, loop)
+local function loadAnim(id, priority, loop)
 	local anim = Instance.new("Animation")
 	anim.AnimationId = id ~= "rbxassetid://0" and id or ""
 	local track = animator:LoadAnimation(anim)
@@ -42,21 +41,19 @@ end
 
 -- ── Swing trail effect ───────────────────────────────────────────────────────
 local function createTrail()
-	-- Attach an Attachment at blade tip if not present
-	local tip = handle:FindFirstChild("BladeAttachment")
-	if not tip then
-		tip = Instance.new("Attachment")
-		tip.Name = "BladeAttachment"
-		tip.Position = Vector3.new(0, 2.5, 0) -- adjust to your sword mesh
-		tip.Parent = handle
+	local function getOrCreateAttachment(parent, name, position)
+		local att = parent:FindFirstChild(name)
+		if not att then
+			att = Instance.new("Attachment")
+			att.Name = name
+			att.Position = position
+			att.Parent = parent
+		end
+		return att
 	end
-	local base = handle:FindFirstChild("HiltAttachment")
-	if not base then
-		base = Instance.new("Attachment")
-		base.Name = "HiltAttachment"
-		base.Position = Vector3.new(0, -0.5, 0)
-		base.Parent = handle
-	end
+
+	local tip = getOrCreateAttachment(handle, "BladeAttachment", Vector3.new(0, 2.5, 0))
+	local base = getOrCreateAttachment(handle, "HiltAttachment", Vector3.new(0, -0.5, 0))
 
 	local trail = Instance.new("Trail")
 	trail.Attachment0 = tip
@@ -77,6 +74,7 @@ local function createTrail()
 end
 
 local swingTrail = createTrail()
+local bladeAttachment = handle:FindFirstChild("BladeAttachment")
 
 local function flashTrail(duration)
 	swingTrail.Enabled = true
@@ -87,9 +85,8 @@ end
 
 -- ── Sword tip world position ─────────────────────────────────────────────────
 local function getSwordTipPosition()
-	local tipAttachment = handle:FindFirstChild("BladeAttachment")
-	if tipAttachment then
-		return tipAttachment.WorldPosition
+	if bladeAttachment then
+		return bladeAttachment.WorldPosition
 	end
 	return handle.Position + handle.CFrame.UpVector * 2.5
 end
@@ -112,6 +109,7 @@ end
 -- ── Lunge ────────────────────────────────────────────────────────────────────
 local function doLunge()
 	if lungeCooldown or not equipped then return end
+	if not rootPart or not rootPart.Parent then return end
 	lungeCooldown = true
 
 	flashTrail(0.3)
@@ -139,11 +137,12 @@ Tool.Equipped:Connect(function()
 	equipped = true
 	character = player.Character
 	humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	rootPart = character and character:FindFirstChild("HumanoidRootPart")
 	animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
 
-	if animator then
-		slashAnim = loadAnim(Config.Animations.Slash, "Slash", Enum.AnimationPriority.Action)
-		lungeAnim = loadAnim(Config.Animations.Lunge, "Lunge", Enum.AnimationPriority.Action)
+	if animator and not slashAnim then
+		slashAnim = loadAnim(Config.Animations.Slash, Enum.AnimationPriority.Action)
+		lungeAnim = loadAnim(Config.Animations.Lunge, Enum.AnimationPriority.Action)
 	end
 end)
 

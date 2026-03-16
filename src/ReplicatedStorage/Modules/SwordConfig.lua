@@ -3,7 +3,6 @@
 
 local SwordConfig = {
 	-- Damage settings
-	BaseDamage = 25,
 	SlashDamage = 25,
 	LungeDamage = 50,
 

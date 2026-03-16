@@ -23,38 +23,12 @@ local function setupLeaderboard(player)
 	deaths.Parent = leaderstats
 end
 
--- Wait for remotes folder (created by SwordServer when first sword loads)
-local function getRemotes()
-	local r = ReplicatedStorage:FindFirstChild("SwordRemotes")
-	if not r then
-		r = Instance.new("Folder")
-		r.Name = "SwordRemotes"
-		r.Parent = ReplicatedStorage
-	end
-	return r
-end
-
-local Remotes = getRemotes()
-
--- KillEvent is broadcast by SwordServer; listen here to update scores
-local function waitForKillEvent()
-	local ke = Remotes:WaitForChild("KillEvent", 30)
-	if not ke then return end
-
-	ke.OnServerEvent:Connect(function() end) -- server-side stub (clients fire AllClients)
-	-- Actually KillEvent is FireAllClients from SwordServer, so we listen differently:
-	-- SwordServer fires FireAllClients; GameManager listens via BindableEvent bridge.
-end
-
 -- Use a BindableEvent so SwordServer can signal GameManager without circular deps
 local KillSignal = Instance.new("BindableEvent")
 KillSignal.Name = "KillSignal"
 KillSignal.Parent = ReplicatedStorage
 
-KillSignal.Event:Connect(function(killerName, victimName)
-	local killer = Players:FindFirstChild(killerName)
-	local victim = Players:FindFirstChild(victimName)
-
+KillSignal.Event:Connect(function(killer, victim)
 	if killer then
 		local ls = killer:FindFirstChild("leaderstats")
 		if ls and ls:FindFirstChild("Kills") then
@@ -82,12 +56,5 @@ Players.PlayerAdded:Connect(function(player)
 		humanoid.MaxHealth = 100
 		humanoid.Health = 100
 
-		humanoid.Died:Connect(function()
-			-- Stats are updated via KillSignal from SwordServer
-		end)
 	end)
-end)
-
-Players.PlayerRemoving:Connect(function(player)
-	-- Clean up if needed
 end)
